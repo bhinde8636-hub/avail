@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PlayMate — MVP (Alpha)</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#22c55e; --accent-2:#06b6d4; --danger:#ef4444; --glass: rgba(255,255,255,0.03);
+      --radius:12px; --gap:12px; --max-width:980px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071025 0%, #071a2b 100%);color:#e6eef6}
+    .wrap{max-width:var(--max-width);margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1{margin:0;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:18px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .card h3{margin:0 0 8px 0;font-size:15px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], input[type=number], textarea, select{width:100%;padding:10px;border-radius:10px;border:0;background:var(--glass);color:inherit;outline:1px solid rgba(255,255,255,0.02)}
+    textarea{min-height:64px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:0;background:var(--accent);color:#04201a;font-weight:600;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .btn-danger{background:var(--danger);color:white}
+
+    .players{max-height:360px;overflow:auto;margin-top:8px}
+    .player{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.015)}
+    .player .left{display:flex;align-items:center;gap:10px}
+    .avatar{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#0ea5a3,#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    .response-btns button{margin-left:6px;padding:6px 8px;border-radius:8px;border:0;cursor:pointer}
+    .resp-yes{background:rgba(34,197,94,0.15);color:var(--accent)}
+    .resp-no{background:rgba(239,68,68,0.12);color:var(--danger)}
+    .resp-maybe{background:rgba(6,182,212,0.08);color:var(--accent-2)}
+
+    .dashboard .stat{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+    .progress{height:12px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.card{padding:12px}}
+
+    /* tiny helpers */
+    .row{display:flex;gap:10px;align-items:center}
+    .muted{color:var(--muted)}
+    pre{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;overflow:auto}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>PlayMate — MVP (Alpha)</h1>
+        <div class="subtitle">Lightweight event & availability manager for colleague football clubs</div>
+      </div>
+      <div class="row">
+        <button id="btn-sim-reminder" class="btn btn-ghost">Simulate Reminder</button>
+        <button id="export-json" class="btn btn-ghost">Export JSON</button>
+        <button id="import-json" class="btn btn-ghost">Import JSON</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card left-col">
+        <h3>Create / Manage Event</h3>
+        <div style="margin-top:8px">
+          <label>Event name</label>
+          <input id="event-name" type="text" placeholder="Monday Evening Match" />
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <div style="flex:1">
+              <label>Date & time</label>
+              <input id="event-datetime" type="datetime-local" />
+            </div>
+            <div style="width:110px">
+              <label>Players needed</label>
+              <input id="event-players" type="number" value="11" min="1" />
+            </div>
+          </div>
+          <label style="margin-top:8px">Location / Notes</label>
+          <textarea id="event-notes" placeholder="Stadium / Meet at gate"></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="create-event" class="btn">Create Event</button>
+            <button id="clear-event" class="btn btn-ghost">Clear</button>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0" />
+
+        <h3>Team Roster</h3>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="player-name" type="text" placeholder="Add player name (e.g. Aisha)" />
+          <button id="add-player" class="btn btn-ghost">Add</button>
+        </div>
+        <div class="players" id="players-list" aria-live="polite"></div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0" />
+        <h3>Share / Import</h3>
+        <div class="small muted">Copy the JSON to share with teammates (they can import in the app).</div>
+        <pre id="export-area" style="margin-top:8px;max-height:120px;">{ }</pre>
+      </section>
+
+      <section class="card dashboard">
+        <h3>Event Dashboard</h3>
+        <div id="no-event" class="small muted">No active event. Create one on the left.</div>
+
+        <div id="event-panel" style="display:none;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div>
+              <div id="ev-title" style="font-weight:700;font-size:16px">Event name</div>
+              <div id="ev-meta" class="small muted">Date • Location</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small muted">Players needed</div>
+              <div id="ev-needed" style="font-weight:700">11</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="stat">
+              <div class="small muted">Confirmed</div>
+              <div id="stat-yes">0</div>
+            </div>
+            <div class="stat">
+              <div class="small muted">Maybe</div>
+              <div id="stat-maybe">0</div>
+            </div>
+            <div class="stat">
+              <div class="small muted">Declined</div>
+              <div id="stat-no">0</div>
+            </div>
+
+            <div style="margin-top:10px">
+              <div class="small muted">Progress to full team</div>
+              <div class="progress" aria-hidden="true" style="margin-top:8px">
+                <i id="progress-bar" style="width:0%"></i>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+              <button id="notify-pending" class="btn btn-ghost">Remind Pending</button>
+              <button id="notify-all" class="btn btn-ghost">Notify All</button>
+              <button id="reset-responses" class="btn btn-ghost">Reset Responses</button>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0" />
+          <h3 style="margin-top:0">Roster responses</h3>
+          <div id="roster-responses"></div>
+        </div>
+
+        <footer>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small muted">Local-only MVP. Data saved to your browser's localStorage.</div>
+            <div class="small muted">Alpha — no accounts</div>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <div style="margin-top:18px" class="card">
+      <h3>Quick guide</h3>
+      <ol>
+        <li>Create an event with date/time and players needed.</li>
+        <li>Add your team roster (names). Use Export JSON to share with teammates.</li>
+        <li>Teammates import the JSON (or you open on the same browser) and click their name + respond Available / Not / Maybe.</li>
+        <li>Use "Remind Pending" to trigger a simulated reminder (if the app is open) or copy the exported JSON to message them.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    // Simple single-file MVP — no backend. Data persisted to localStorage under key 'playmate:mvp'
+    (function(){
+      const KEY = 'playmate:mvp.v1';
+      let state = { event: null, players: [] };
+
+      // DOM refs
+      const q = id => document.getElementById(id);
+      const playersList = q('players-list');
+      const rosterResponses = q('roster-responses');
+      const exportArea = q('export-area');
+
+      // init
+      function load(){
+        try{
+          const raw = localStorage.getItem(KEY);
+          if(raw){ state = JSON.parse(raw); }
+        }catch(e){console.error('load',e)}
+        renderAll();
+      }
+      function save(){ localStorage.setItem(KEY, JSON.stringify(state)); updateExport(); }
+
+      // helpers
+      function uid(prefix='id'){return prefix+Math.random().toString(36).slice(2,9)}
+      function fmtDate(dt){ try{ return new Date(dt).toLocaleString(); }catch(e){return dt} }
+
+      // event actions
+      q('create-event').addEventListener('click', ()=>{
+        const name = q('event-name').value.trim() || 'Untitled Event';
+        const dt = q('event-datetime').value;
+        const playersNeeded = parseInt(q('event-players').value) || 11;
+        const notes = q('event-notes').value || '';
+        state.event = { id: uid('evt_'), name, dt, playersNeeded, notes, created: Date.now() };
+        save(); renderAll();
+      });
+      q('clear-event').addEventListener('click', ()=>{ state.event = null; save(); renderAll(); });
+
+      // player actions
+      q('add-player').addEventListener('click', ()=>{
+        const name = q('player-name').value.trim(); if(!name) return; const p = { id: uid('p_'), name, resp: null, added: Date.now() };
+        state.players.push(p); q('player-name').value=''; save(); renderAll();
+      });
+
+      function setResponse(pid, resp){
+        const p = state.players.find(x=>x.id===pid); if(!p) return; p.resp = resp; p.respAt = Date.now(); save(); renderAll();
+      }
+      function removePlayer(pid){ state.players = state.players.filter(x=>x.id!==pid); save(); renderAll(); }
+
+      // UI renderers
+      function renderAll(){
+        renderPlayersList(); renderDashboard(); updateExport();
+      }
+      function renderPlayersList(){
+        playersList.innerHTML='';
+        if(state.players.length===0){ playersList.innerHTML='<div class="small muted">No players yet — add names above.</div>'; return; }
+        state.players.forEach(p=>{
+          const div = document.createElement('div'); div.className='player';
+          const left = document.createElement('div'); left.className='left';
+          const avatar = document.createElement('div'); avatar.className='avatar'; avatar.textContent = p.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+          const meta = document.createElement('div');
+          meta.innerHTML = `<div style="font-weight:600">${escapeHtml(p.name)}</div><div class="small muted">${p.resp?('Responded: '+ String(p.resp).toUpperCase()):'No response'}</div>`;
+          left.appendChild(avatar); left.appendChild(meta);
+          const right = document.createElement('div'); right.className='response-btns';
+
+          const btnYes = document.createElement('button'); btnYes.className='resp-yes'; btnYes.textContent='Available'; btnYes.addEventListener('click', ()=>setResponse(p.id,'yes'));
+          const btnMaybe = document.createElement('button'); btnMaybe.className='resp-maybe'; btnMaybe.textContent='Maybe'; btnMaybe.addEventListener('click', ()=>setResponse(p.id,'maybe'));
+          const btnNo = document.createElement('button'); btnNo.className='resp-no'; btnNo.textContent='Not'; btnNo.addEventListener('click', ()=>setResponse(p.id,'no'));
+          const btnDel = document.createElement('button'); btnDel.className='btn-ghost'; btnDel.textContent='Remove'; btnDel.addEventListener('click', ()=>{ if(confirm('Remove '+p.name+'?')) removePlayer(p.id); });
+
+          right.appendChild(btnYes); right.appendChild(btnMaybe); right.appendChild(btnNo); right.appendChild(btnDel);
+          div.appendChild(left); div.appendChild(right);
+          playersList.appendChild(div);
+        });
+      }
+
+      function renderDashboard(){
+        const panel = q('event-panel'); const noEv = q('no-event');
+        if(!state.event){ panel.style.display='none'; noEv.style.display='block'; return; }
+        noEv.style.display='none'; panel.style.display='block';
+        q('ev-title').textContent = state.event.name;
+        q('ev-meta').textContent = (state.event.dt?fmtDate(state.event.dt):'') + (state.event.notes?(' • '+state.event.notes):'');
+        q('ev-needed').textContent = state.event.playersNeeded;
+
+        const counts = state.players.reduce((acc,p)=>{ acc[p.resp||'null'] = (acc[p.resp||'null']||0)+1; return acc; }, {});
+        const yes = counts['yes']||0; const maybe = counts['maybe']||0; const no = counts['no']||0; const total = state.players.length;
+        q('stat-yes').textContent = yes; q('stat-maybe').textContent = maybe; q('stat-no').textContent = no;
+        const needed = state.event.playersNeeded || 0;
+        const pct = Math.min(100, Math.round((yes/needed)*100)); q('progress-bar').style.width = (needed>0?pct:0) + '%';
+
+        // roster responses list
+        rosterResponses.innerHTML='';
+        if(state.players.length===0){ rosterResponses.innerHTML='<div class="small muted">Roster is empty.</div>'; }
+        state.players.forEach(p=>{
+          const div = document.createElement('div'); div.className='player';
+          const left = document.createElement('div'); left.className='left';
+          const avatar = document.createElement('div'); avatar.className='avatar'; avatar.textContent = p.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+          const meta = document.createElement('div'); meta.innerHTML = `<div style="font-weight:600">${escapeHtml(p.name)}</div><div class="small muted">${p.resp?('Responded: '+ p.resp.toUpperCase()):'No response'}</div>`;
+          left.appendChild(avatar); left.appendChild(meta);
+          const right = document.createElement('div');
+          if(p.resp){
+            const t = document.createElement('div'); t.className='small muted'; t.textContent = 'Updated: '+ (p.respAt?fmtDate(p.respAt):''); right.appendChild(t);
+          } else {
+            const t = document.createElement('div'); t.className='small muted'; t.textContent = 'Awaiting response'; right.appendChild(t);
+          }
+          div.appendChild(left); div.appendChild(right);
+          rosterResponses.appendChild(div);
+        });
+      }
+
+      // export / import
+      function updateExport(){ exportArea.textContent = JSON.stringify(state, null, 2); }
+      q('export-json').addEventListener('click', ()=>{ updateExport(); copyToClipboard(exportArea.textContent); alert('JSON copied to clipboard — share with teammates to import'); });
+      q('import-json').addEventListener('click', ()=>{
+        const txt = prompt('Paste JSON state to import (this will replace current local data)');
+        if(!txt) return; try{ const parsed = JSON.parse(txt); if(parsed && typeof parsed==='object'){ state = parsed; save(); renderAll(); alert('Imported.'); } }catch(e){ alert('Invalid JSON'); }
+      });
+
+      // simulated reminders (since no backend push)
+      q('notify-pending').addEventListener('click', ()=>{ remindPending(); });
+      q('notify-all').addEventListener('click', ()=>{ notifyAll(); });
+      q('reset-responses').addEventListener('click', ()=>{ if(confirm('Reset all responses?')){ state.players.forEach(p=>{p.resp=null;delete p.respAt}); save(); renderAll(); } });
+
+      q('btn-sim-reminder').addEventListener('click', ()=>{ remindPending(true); });
+
+      function remindPending(sim=false){
+        const pending = state.players.filter(p=> !p.resp);
+        if(pending.length===0){ alert('No pending responses.'); return; }
+        const names = pending.map(p=>p.name).join(', ');
+        if(sim){ alert('Simulated reminders sent to: '+names + '\n(Only simulated in this alpha — use exported JSON to message them)'); }
+        // if Notification API allowed, show simple notifications for each (only works when page has permission)
+        if('Notification' in window && Notification.permission==='granted'){
+          pending.forEach(p=> new Notification('Reminder: respond for '+ (state.event?state.event.name:'event'), {body: p.name}));
+        } else if('Notification' in window && Notification.permission!=='denied'){
+          Notification.requestPermission().then(permission=>{ if(permission==='granted') remindPending(sim); });
+        }
+      }
+      function notifyAll(){ const names = state.players.map(p=>p.name).join(', '); alert('Notify all (simulated): '+names); }
+
+      // copy helper
+      function copyToClipboard(text){ navigator.clipboard?.writeText(text).catch(()=>{}); }
+
+      // export area click to copy
+      exportArea.addEventListener('click', ()=>{ copyToClipboard(exportArea.textContent); alert('JSON copied to clipboard'); });
+
+      // escape html
+      function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+      // import from sample dataset button for quicker testing
+      (function seedIfEmpty(){ if(!localStorage.getItem(KEY)){ state = {
+        event: { id: uid('evt_'), name: 'Monday Evening Match', dt: new Date(Date.now()+86400000).toISOString(), playersNeeded:11, notes:'Main field by Gate A', created: Date.now() },
+        players: [ {id:uid('p_'), name:'Ravi', resp:'yes', respAt:Date.now()-3600000}, {id:uid('p_'), name:'Aisha', resp:null}, {id:uid('p_'), name:'Suresh', resp:'maybe', respAt:Date.now()-7200000}, {id:uid('p_'), name:'Priya', resp:'no', respAt:Date.now()-3600000} ]
+      }; save(); }
+      })();
+
+      // attach load
+      load();
+
+      // small accessibility: keyboard add player on Enter
+      q('player-name').addEventListener('keyup', (e)=>{ if(e.key==='Enter') q('add-player').click(); });
+      q('event-name').addEventListener('keyup', (e)=>{ if(e.key==='Enter') q('create-event').click(); });
+
+      // expose for console debugging (dev only)
+      window.PLAYMATE = { getState: ()=>state, save, load };
+
+    })();
+  </script>
+</body>
+</html>
